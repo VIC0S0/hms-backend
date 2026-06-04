@@ -17,33 +17,37 @@ El backend fue construido seleccionando un ecosistema de herramientas ágiles, l
 
 ---
 
-## 🛠️ Configuración e Instalación Rápidas
+## 1.🛠️ Configuración e Instalación Rápidas
 
-1. **Clonar el repositorio e instalar dependencias:**
+**Clonar el repositorio e instalar dependencias:**
 ```bash
    cd hms-backend
    npm install
+```
 
-2. Configurar variables de entorno (.env):
-Crea un archivo .env en la raíz del proyecto con la siguiente estructura:
+## 2. Configurar variables de entorno (.env):
+**Crea un archivo .env en la raíz del proyecto con la siguiente estructura:**
 
+```bash
    PORT=5000
    DATABASE_URL=tu_cadena_de_conexion_de_neon_tech
    JWT_SECRET=tu_clave_secreta_ultra_segura
+```
 
-3. Correr migraciones de base de datos:
-Asegúrate de ejecutar los scripts de migración correspondientes para asentar las tablas físicas en Neon:
+## 3. Correr migraciones de base de datos:
+**Asegúrate de ejecutar los scripts de migración correspondientes para asentar las tablas físicas en Neon:**
 
+```bash
    node src/create-billing-tables.js
    node src/create-audit-table.js
+   npm run dev
+```
 
-npm run dev
+## 🛣️ Mapa de Endpoints (Rutas de la API)
+**Todas las rutas del sistema operan bajo el prefijo general /api.**
 
-🛣️ Mapa de Endpoints (Rutas de la API)
-Todas las rutas del sistema operan bajo el prefijo general /api.
-
-🔐 1. Autenticación, Usuarios y RBAC
-Control de accesos restringidos por Roles de Usuario (Administrador, Médico, Recepcionista, Farmacéutico).
+## 🔐 1. Autenticación, Usuarios y RBAC
+**Control de accesos restringidos por Roles de Usuario (Administrador, Médico, Recepcionista, Farmacéutico).**
 
 POST /api/login - Público | Autentica credenciales y devuelve el Token JWT con el rol asignado.
 
@@ -57,7 +61,8 @@ PATCH /api/usuarios/:id/restablecer-clave - Privado (Admin) | Resetea contraseñ
 
 GET /api/medicos - Privado (Todos) | Lista simplificada de doctores activos para selectores de citas en el frontend.
 
-🗂️ 2. Pacientes y Agenda (Flujo de Recepción)
+## 🗂️ 2. Pacientes y Agenda (Flujo de Recepción)
+
 POST /api/pacientes - Privado | Crea la ficha médica inicial de un paciente en el hospital.
 
 GET /api/pacientes - Privado | Lista todos los pacientes en estado clínico activo.
@@ -68,12 +73,12 @@ POST /api/citas - Privado | Agenda un cupo médico validando intervalos de 30 mi
 
 GET /api/citas/mis-citas - Privado | Extrae la agenda de citas pendientes correspondientes al médico autenticado.
 
-🩺 3. Consulta Médica (Flujo del Médico)
+## 🩺 3. Consulta Médica (Flujo del Médico)
 POST /api/consultas - Privado | [Transaccional] Registra la evolución (Anamnesis, CIE-10, Tratamiento) cerrando la HCE de forma inmutable y completando la cita en un solo paso.
 
 POST /api/consultas/:consulta_id/hospitalizar - Privado | Emite una orden de internamiento urgente enviando al paciente a la cola de triage.
 
-🛏️ 4. Censo de Hospitalización y Camas
+## 🛏️ 4. Censo de Hospitalización y Camas
 GET /api/hospitalizacion/espera - Privado | Muestra la lista de espera priorizada automáticamente por gravedad y orden de llegada.
 
 GET /api/hospitalizacion/camas-libres - Privado | Escanea la infraestructura física listando las camas en estado 'Disponible'.
@@ -82,7 +87,7 @@ POST /api/hospitalizacion/ingreso - Privado | [Transaccional] Une al paciente co
 
 PATCH /api/hospitalizacion/:id/alta - Privado | [Transaccional] Firma el alta médica, calcula días de estancia y libera la cama física.
 
-💊 5. Inventario y Logística de Farmacia
+## 💊 5. Inventario y Logística de Farmacia
 POST /api/farmacia/medicamentos - Privado | Añade un nuevo fármaco al catálogo general fijando su precio y stock de resguardo.
 
 PATCH /api/farmacia/medicamentos/:id/abastecer - Privado | Suma stock físico al inventario tras compras del hospital.
@@ -91,16 +96,16 @@ GET /api/farmacia/alertas-stock - Privado | Alertas en tiempo real de medicament
 
 POST /api/farmacia/recetas/:receta_id/dispensar - Privado | [Transaccional] Bloquea la fila del fármaco, valida stock, rebaja las existencias y cierra la receta médica.
 
-💵 6. Liquidación de Caja y Facturación
+## 💵 6. Liquidación de Caja y Facturación
 POST /api/facturacion/generar - Privado | [Transaccional] Consolida dinámicamente costos de consultas, días de cama consumidos y recetas surtidas aplicando copagos de seguros médicos.
 
 GET /api/facturacion/:id - Privado | Recupera la cabecera contable y el desglose línea por línea de conceptos cobrados.
 
 DELETE /api/facturacion/detalles/:detalle_id/cancelar-despacho - Privado | [Transaccional] Remueve un fármaco de una factura pendiente, recalcula subtotales y regresa automáticamente las unidades físicas al almacén de farmacia.
 
-📊 7. Bitácora de Auditoría Global
+## 📊 7. Bitácora de Auditoría Global
 GET /api/auditoria/logs - Privado (Admin) | Historial forense cronológico de operaciones CRUD sobre tablas clave, guardando estados de datos anteriores y nuevos usando el formato optimizado JSONB de PostgreSQL.
 
-🛡️ Principio de Seguridad
+## 🛡️ Principio de Seguridad
 Toda ruta clasificada como Privada requiere obligatoriamente la inyección del encabezado HTTP de autorización Bearer Token:
 Authorization: Bearer <JWT_TOKEN_GENERADO>
