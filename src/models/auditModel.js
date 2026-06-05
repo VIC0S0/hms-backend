@@ -3,11 +3,16 @@ const pool = require('../config/db');
 const AuditModel = {
   // 1. Registrar una acción en la bitácora
   registrarLog: async (usuario_id, usuario_rol, accion, tabla, registro_id, antes, despues) => {
-    const query = `
-      INSERT INTO auditoria_logs (usuario_id, usuario_rol, accion, tabla_afectada, registro_id, valores_anteriores, valores_nuevos)
-      VALUES ($1, $2, $3, $4, $5, $6, $7)
-      RETURNING *;
-    `;
+    // Busca la consulta SQL que lee los logs de auditoría en tu Backend y cámbiala por esta:
+const query = `
+  SELECT a.id, a.usuario_id, a.usuario_rol, a.accion, a.tabla_afectada, 
+         a.registro_id, a.valores_anteriores, a.valores_nuevos, a.fecha_hora,
+         u.nombre_completo AS usuario_nombre -- 🚀 Cruzamos el ID para obtener el nombre real de quien operó
+  FROM auditoria_logs a
+  LEFT JOIN usuarios u ON a.usuario_id = u.id
+  ORDER BY a.fecha_hora DESC
+  LIMIT 50;
+`;
     const values = [
       usuario_id,
       usuario_rol,

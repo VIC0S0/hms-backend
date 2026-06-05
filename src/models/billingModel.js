@@ -185,6 +185,46 @@ const BillingModel = {
       factura: header.rows[0],
       detalles: details.rows
     };
+  },
+
+  // Reemplaza esta función en tu src/models/billingModel.js del Backend
+  // Reemplaza esta función exacta en src/models/billingModel.js del Backend
+  getPacientesPendientes: async () => {
+    const query = `
+      SELECT p.id AS paciente_id, p.nombre, p.apellido, p.documento_identidad,
+             -- Jalamos el ID de su consulta médica
+             (SELECT id FROM consultas WHERE paciente_id = p.id LIMIT 1) AS consulta_id,
+             
+             -- Solo jalamos el ID de hospitalización si ya cuenta con el alta oficial firmada por el doctor
+             (SELECT id FROM hospitalizaciones WHERE paciente_id = p.id AND estado = 'Alta Medica' ORDER BY fecha_ingreso DESC LIMIT 1) AS hospitalizacion_id
+      FROM pacientes p
+      WHERE p.estado = 'Activo'
+      
+        -- 🛡️ ESCUDO DE EXCLUSIÓN CLÍNICA: Ocultar de la caja si el paciente está actualmente internado en planta
+        AND p.id NOT IN (
+          SELECT paciente_id FROM hospitalizaciones WHERE estado = 'Activo'
+        )
+        
+        -- Ocultar pacientes cuyas facturas ya fueron saldadas y liquidadas en efectivo
+        AND p.id NOT IN (
+          SELECT paciente_id FROM facturas WHERE estado = 'Pagada'
+        )
+      ORDER BY p.apellido ASC
+      LIMIT 10;
+    `;
+    const { rows } = await pool.query(query);
+    return rows;
+  },
+
+  marcarComoPagada: async (id) => {
+    const query = `
+      UPDATE facturas 
+      SET estado = 'Pagada' -- 🚀 Quitamos updated_at para evitar el colapso de columnas inexistentes
+      WHERE id = $1 
+      RETURNING *;
+    `;
+    const { rows } = await pool.query(query, [id]);
+    return rows[0];
   }
 };
 

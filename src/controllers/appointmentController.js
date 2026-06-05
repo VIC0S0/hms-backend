@@ -1,4 +1,5 @@
 const AppointmentModel = require('../models/appointmentModel');
+const { registrarAuditoria } = require('../utils/logger');
 
 const appointmentController = {
   agendarCita: async (req, res) => {
@@ -41,6 +42,20 @@ const appointmentController = {
         message: "Cita agendada exitosamente.",
         data: nuevaCita
       });
+
+      await registrarAuditoria(
+      req,               // Pasa el objeto req para saber que fue la recepcionista María
+      'INSERT',          // Acción ejecutada
+      'citas',           // Tabla afectada
+      nuevaCita.id,      // ID de la cita creada
+      null,              // No hay valores anteriores por ser un insert nuevo
+      { 
+        info: "Cita programada exitosamente",
+        paciente_vinculado: paciente_id, 
+        medico_asignado: medico_id, 
+        agenda_horario: fecha_hora 
+      } // Valores nuevos estructurados
+      );
 
     } catch (error) {
       console.error(error);
